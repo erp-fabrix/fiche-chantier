@@ -34,7 +34,8 @@
     * { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; }
     body { background: var(--fond); color: var(--texte); font: 17px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
-    header { position: sticky; top: 0; z-index: 10; background: var(--entete); color: #fff; display: flex; align-items: center; gap: 8px; padding: 10px 12px; padding-top: max(10px, env(safe-area-inset-top)); }
+    #haut { position: sticky; top: 0; z-index: 10; }
+    header { background: var(--entete); color: #fff; display: flex; align-items: center; gap: 8px; padding: 10px 12px; padding-top: max(10px, env(safe-area-inset-top)); }
     header h1 { font-size: 19px; margin: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     header button { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.5); border-radius: 10px; min-height: 44px; min-width: 44px; font-size: 18px; padding: 0 10px; cursor: pointer; }
     main { max-width: 760px; margin: 0 auto; padding: 12px 12px 120px; }
@@ -82,9 +83,13 @@
     .message { position: fixed; left: 50%; transform: translateX(-50%); bottom: 90px; background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 12px; z-index: 60; font-size: 16px; max-width: 90vw; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
     .erreur { color: var(--danger); font-weight: 600; }
     .vide { text-align: center; color: var(--doux); padding: 18px 8px; }
+    .bandeau-maj { background: var(--succes-fond); color: var(--texte); border-bottom: 3px solid var(--succes); padding: 10px 12px; box-shadow: var(--ombre); }
+    .bandeau-maj .interieur { max-width: 760px; margin: 0 auto; }
+    .bandeau-maj ul { margin: 4px 0 8px; padding-left: 22px; font-size: 15px; }
 </style>
 </head>
 <body>
+<div id="haut">
 <header>
     <button type="button" id="btn-retour" title="Retour à la liste des fiches" style="display:none;">←</button>
     <img id="logo-entete" src="logo-entete.png" alt="" style="height:26px; max-width:96px; object-fit:contain;" onerror="this.style.display='none'">
@@ -93,6 +98,8 @@
     <button type="button" id="btn-theme" title="Jour / nuit">🌙</button>
     <button type="button" id="btn-reglages" title="Réglages">⚙️</button>
 </header>
+<div id="bandeau-maj" class="bandeau-maj" role="status" style="display:none;"></div>
+</div>
 <main id="contenu"></main>
 <div id="barre" class="barre-envoi" style="display:none;"><div class="interieur" id="barre-interieur"></div></div>
 
@@ -106,6 +113,9 @@
 var CLE_REGLAGES = 'fiche_chantier_reglages';
 var CLE_THEME = 'fiche_chantier_theme';
 var CLE_REPLI = 'fiche_chantier_repli';
+// Numéro de version de l'appli : le même dans version.json et dans VERSION de sw.js ('fiche-chantier-v<n°>').
+var VERSION_APPLI = 3;
+var CLE_MAJ = 'fiche_chantier_maj';   // { vue: n° de la version déjà annoncée « à jour », annonce: version.json reçu }
 var MAX_PIECES = 20, MAX_TOTAL = 20 * 1024 * 1024, MAX_PDF = 10 * 1024 * 1024, COTE_MAX = 1600;
 var ROLES = ['Client', 'Gardien', 'Architecte', 'Maître d\'œuvre', 'Autre corps d\'état', 'Autre'];
 var MOTIF_EMAIL = /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[^\s@<>()",;:]+$/;
@@ -296,7 +306,11 @@ function afficherReglages() {
         + '<label for="r-email">Votre adresse mail (celle de la messagerie de cette tablette)</label><input type="email" id="r-email" maxlength="120" autocomplete="email" inputmode="email" value="' + esc(r.email) + '">'
         + '<label for="r-boite">Adresse de la boîte de l\'ERP</label><input type="email" id="r-boite" maxlength="120" inputmode="email" value="' + esc(r.boite) + '">'
         + '<p id="r-erreur" class="erreur" style="min-height:1.4em; margin:10px 0 0;"></p>'
-        + '<button type="button" class="btn plein large" id="r-enregistrer" style="margin-top:6px;">Enregistrer</button></div>';
+        + '<button type="button" class="btn plein large" id="r-enregistrer" style="margin-top:6px;">Enregistrer</button></div>'
+        + '<div class="carte"><h2 style="margin:0 0 6px; font-size:20px;">📱 Version de l\'appli : ' + VERSION_APPLI + '</h2>'
+        + '<p class="doux" style="margin:0 0 10px;">L\'appli vérifie seule s\'il existe une nouvelle version et vous prévient par un bandeau vert en haut de l\'écran.</p>'
+        + '<button type="button" class="btn large" id="r-maj">🔄 Vérifier maintenant</button></div>';
+    el('r-maj').onclick = function () { verifierMiseAJour(true); };
     el('r-enregistrer').onclick = function () {
         var c = controlerReglages({ nom: el('r-nom').value, email: el('r-email').value, boite: el('r-boite').value });
         if (c.erreur) { el('r-erreur').textContent = c.erreur; return; }
@@ -681,6 +695,69 @@ function demanderSiPartie() {
     el('btn-non').onclick = function () { fermerFenetre(); message('La fiche reste en brouillon.'); };
 }
 
+// ---------- mises à jour de l'appli ----------
+// version.json (à côté de la page, jamais gardé par le service worker) : { "version": n°, "nouveautes": ["…", …] }.
+// Vérifié à l'ouverture, au retour dans l'appli et toutes les 30 min : si plus récent, bandeau « Mettre à jour » (1 appui).
+var derniereVerifMaj = 0, majProposee = null;
+function etatMaj() { try { return JSON.parse(localStorage.getItem(CLE_MAJ) || '{}') || {}; } catch (e) { return {}; } }
+function noterEtatMaj(e) { try { localStorage.setItem(CLE_MAJ, JSON.stringify(e)); } catch (x) { /* rien */ } }
+function nouveautesHtml(j) {
+    var l = (j && Array.isArray(j.nouveautes)) ? j.nouveautes.slice(0, 8) : [];
+    return l.length ? '<ul>' + l.map(function (t) { return '<li>' + esc(String(t).slice(0, 300)) + '</li>'; }).join('') + '</ul>' : '';
+}
+function verifierMiseAJour(manuel) {
+    derniereVerifMaj = Date.now();
+    if (!window.fetch) return;
+    fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+    }).then(function (j) {
+        var n = parseInt(j && j.version, 10);
+        if (n > VERSION_APPLI) {
+            var e = etatMaj(); e.annonce = { version: n, nouveautes: Array.isArray(j.nouveautes) ? j.nouveautes.slice(0, 8) : [] }; noterEtatMaj(e);
+            montrerBandeauMaj(e.annonce);
+        } else if (manuel) message('✅ L\'appli est à jour (version ' + VERSION_APPLI + ').', 3500);
+    }).catch(function () {
+        if (manuel) message('Pas de réseau pour vérifier : réessayez plus tard.', 4000);
+    });
+}
+function montrerBandeauMaj(j) {
+    majProposee = j;
+    var b = el('bandeau-maj');
+    b.innerHTML = '<div class="interieur"><b>🆕 Nouvelle version de l\'appli disponible</b>' + nouveautesHtml(j)
+        + '<div class="rangee" style="margin-top:6px;"><button type="button" class="btn plein" id="btn-maj">Mettre à jour (quelques secondes)</button>'
+        + '<button type="button" class="btn" id="btn-maj-plus-tard">Plus tard</button></div>'
+        + '<div class="doux" style="margin-top:6px;">Vos fiches et vos photos restent sur la tablette.</div></div>';
+    b.style.display = 'block';
+    el('btn-maj').onclick = appliquerMiseAJour;
+    el('btn-maj-plus-tard').onclick = function () { b.style.display = 'none'; message('Le bandeau reviendra à la prochaine ouverture.', 3000); };
+}
+function appliquerMiseAJour() {
+    var bouton = el('btn-maj');
+    if (bouton) { bouton.disabled = true; bouton.textContent = 'Mise à jour…'; }
+    var recharger = function () { location.reload(); };
+    (ficheCourante ? sauverMaintenant() : Promise.resolve()).catch(function () { /* la fiche était déjà gardée */ }).then(function () {
+        // on va chercher la nouvelle page (sans copie du navigateur) : le service worker la garde aussi pour le hors-ligne
+        var pages = [fetch('./', { cache: 'reload' }), fetch('index.html', { cache: 'reload' })];
+        var sw = ('serviceWorker' in navigator) ? navigator.serviceWorker.getRegistration().then(function (reg) { return reg ? reg.update() : null; }) : Promise.resolve();
+        return Promise.all(pages.concat([sw]).map(function (p) { return p.catch(function () { return null; }); }));
+    }).then(recharger, recharger);
+    setTimeout(recharger, 15000);   // au cas où le réseau traîne
+}
+function annoncerMiseAJourFaite() {
+    var e = etatMaj();
+    if (!e.vue) { e.vue = VERSION_APPLI; noterEtatMaj(e); return; }   // première ouverture : rien à annoncer
+    if (e.vue >= VERSION_APPLI) return;
+    var a = e.annonce && e.annonce.version === VERSION_APPLI ? e.annonce : null;
+    e.vue = VERSION_APPLI; delete e.annonce; noterEtatMaj(e);
+    var v = document.createElement('div');
+    v.className = 'voile';
+    v.innerHTML = '<div class="fenetre" role="dialog" aria-modal="true"><h2>✅ Appli mise à jour (version ' + VERSION_APPLI + ')</h2>'
+        + (a ? nouveautesHtml(a) : '<p>Tout est prêt.</p>') + '<button type="button" class="btn plein large" id="btn-maj-ok">OK</button></div>';
+    document.body.appendChild(v);
+    el('btn-maj-ok').onclick = function () { if (v.parentNode) v.parentNode.removeChild(v); };
+}
+
 // ---------- démarrage ----------
 appliquerTheme();
 el('btn-theme').onclick = basculerTheme;
@@ -692,7 +769,14 @@ el('btn-retour').onclick = function () {
     p.then(afficherAccueil, afficherAccueil);
 };
 window.addEventListener('pagehide', function () { if (ficheCourante && minuteurSauvegarde) sauverMaintenant(); });
-document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden' && ficheCourante && minuteurSauvegarde) sauverMaintenant(); });
+document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden' && ficheCourante && minuteurSauvegarde) sauverMaintenant();
+    // retour dans l'appli (Android la garde ouverte en arrière-plan) : nouvelle vérification, au plus toutes les 5 min
+    if (document.visibilityState === 'visible' && Date.now() - derniereVerifMaj > 5 * 60000) verifierMiseAJour(false);
+});
+annoncerMiseAJourFaite();
+setTimeout(function () { verifierMiseAJour(false); }, 2000);
+setInterval(function () { if (document.visibilityState === 'visible') verifierMiseAJour(false); }, 30 * 60000);
 lireLienConfig();
 if (!window.indexedDB) el('contenu').innerHTML = '<div class="carte erreur">Cette tablette ne peut pas garder les fiches (stockage indisponible). Ouvrez l\'appli dans Chrome.</div>';
 else if (reglagesComplets()) afficherAccueil(); else afficherReglages();

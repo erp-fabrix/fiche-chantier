@@ -1,8 +1,9 @@
 // Service worker de l'appli « Fiche chantier » : l'appli s'ouvre même sans réseau.
 // Page (index.html) : réseau d'abord (les mises à jour arrivent seules), sinon la copie gardée.
 // Autres fichiers (manifest, icônes) : copie gardée d'abord, sinon réseau.
-// Changer VERSION à chaque modification des fichiers gardés.
-var VERSION = 'fiche-chantier-v2';
+// version.json n'est jamais gardé : c'est lui qui dit à l'appli qu'une nouvelle version existe.
+// À chaque modification : VERSION ci-dessous = 'fiche-chantier-v<n°>' avec le n° de VERSION_APPLI (index.html) et de version.json.
+var VERSION = 'fiche-chantier-v3';
 var FICHIERS = ['./', './index.html', './manifest.webmanifest', './icone-192.png', './icone-512.png'];
 
 self.addEventListener('install', function (e) {
@@ -20,6 +21,7 @@ self.addEventListener('fetch', function (e) {
     if (req.method !== 'GET') return;
     var url = new URL(req.url);
     if (url.origin !== self.location.origin) return;
+    if (/\/version\.json$/.test(url.pathname)) return;   // toujours le réseau
     var estPage = req.mode === 'navigate' || /\/(index\.html)?$/.test(url.pathname);
     if (estPage) {
         var copieGardee = function () { return caches.match('./index.html').then(function (r) { return r || caches.match('./'); }); };
