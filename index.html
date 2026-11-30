@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#004775">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Fiche chantier</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-192.png">
+<style>
+    :root {
+        --fond: #f1f5f9; --carte: #ffffff; --texte: #0f172a; --doux: #475569; --bord: #cbd5e1;
+        --accent: #1d4ed8; --accent-texte: #ffffff; --succes: #15803d; --succes-fond: #dcfce7;
+        --alerte: #b45309; --alerte-fond: #fef3c7; --danger: #b91c1c; --danger-fond: #fee2e2; --entete: #004775;
+        --champ: #ffffff; --ombre: 0 1px 3px rgba(15, 23, 42, .12);
+    }
+    @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="clair"]) {
+            --fond: #0b1220; --carte: #162033; --texte: #e2e8f0; --doux: #a3b1c6; --bord: #334155;
+            --accent: #3b82f6; --accent-texte: #ffffff; --succes: #4ade80; --succes-fond: #14321f;
+            --alerte: #fbbf24; --alerte-fond: #3a2a06; --danger: #f87171; --danger-fond: #3b1414; --entete: #004775;
+            --champ: #0f172a; --ombre: 0 1px 3px rgba(0, 0, 0, .5);
+        }
+    }
+    :root[data-theme="sombre"] {
+        --fond: #0b1220; --carte: #162033; --texte: #e2e8f0; --doux: #a3b1c6; --bord: #334155;
+        --accent: #3b82f6; --accent-texte: #ffffff; --succes: #4ade80; --succes-fond: #14321f;
+        --alerte: #fbbf24; --alerte-fond: #3a2a06; --danger: #f87171; --danger-fond: #3b1414; --entete: #004775;
+        --champ: #0f172a; --ombre: 0 1px 3px rgba(0, 0, 0, .5);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body { background: var(--fond); color: var(--texte); font: 17px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+    header { position: sticky; top: 0; z-index: 10; background: var(--entete); color: #fff; display: flex; align-items: center; gap: 8px; padding: 10px 12px; padding-top: max(10px, env(safe-area-inset-top)); }
+    header h1 { font-size: 19px; margin: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    header button { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.5); border-radius: 10px; min-height: 44px; min-width: 44px; font-size: 18px; padding: 0 10px; cursor: pointer; }
+    main { max-width: 760px; margin: 0 auto; padding: 12px 12px 120px; }
+    .carte { background: var(--carte); border: 1px solid var(--bord); border-radius: 14px; box-shadow: var(--ombre); padding: 14px; margin-bottom: 12px; }
+    .aide { background: var(--alerte-fond); color: var(--texte); border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; font-size: 16px; }
+    label { display: block; font-weight: 600; margin: 10px 0 4px; font-size: 16px; }
+    input[type=text], input[type=email], input[type=tel], input[type=date], select, textarea {
+        width: 100%; min-height: 48px; font-size: 17px; padding: 10px 12px; border: 1px solid var(--bord); border-radius: 10px;
+        background: var(--champ); color: var(--texte); font-family: inherit;
+    }
+    textarea { min-height: 84px; resize: vertical; }
+    input:focus, select:focus, textarea:focus { outline: 3px solid var(--accent); outline-offset: 1px; }
+    fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; padding: 0 16px; border-radius: 12px; font-size: 17px; font-weight: 600; cursor: pointer; border: 2px solid var(--accent); background: transparent; color: var(--accent); font-family: inherit; text-decoration: none; }
+    .btn.plein { background: var(--accent); color: var(--accent-texte); }
+    .btn.large { width: 100%; }
+    .btn.danger { border-color: var(--danger); color: var(--danger); }
+    .btn:disabled { opacity: .5; cursor: default; }
+    .rangee { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .bloc { background: var(--carte); border: 1px solid var(--bord); border-radius: 14px; box-shadow: var(--ombre); margin-bottom: 12px; overflow: hidden; }
+    .bloc-titre { width: 100%; text-align: left; background: transparent; border: 0; color: var(--texte); font-family: inherit; font-weight: 700; font-size: 18px; line-height: 1.3; padding: 14px; min-height: 52px; cursor: pointer; display: flex; gap: 8px; align-items: center; }
+    .bloc-titre .fleche { color: var(--accent); width: 18px; }
+    .bloc-titre .compte { margin-left: auto; font-size: 14px; font-weight: 600; color: var(--doux); }
+    .bloc-corps { padding: 0 14px 14px; }
+    .bloc.ferme .bloc-corps { display: none; }
+    .sous-carte { border: 1px solid var(--bord); border-radius: 12px; padding: 10px 12px; margin: 10px 0; }
+    .badge { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 14px; font-weight: 700; }
+    .badge.brouillon { background: var(--alerte-fond); color: var(--alerte); }
+    .badge.envoyee { background: var(--succes-fond); color: var(--succes); }
+    .liste-fiche { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .liste-fiche .titre { font-weight: 700; font-size: 18px; flex: 1 1 200px; }
+    .doux { color: var(--doux); font-size: 15px; }
+    .vignette { width: 96px; height: 96px; object-fit: cover; border-radius: 10px; border: 1px solid var(--bord); background: var(--fond); }
+    .piece { display: flex; gap: 10px; align-items: flex-start; }
+    .piece .infos { flex: 1; min-width: 0; }
+    .icone-doc { width: 96px; height: 96px; border-radius: 10px; border: 1px solid var(--bord); display: flex; align-items: center; justify-content: center; font-size: 40px; }
+    .barre-envoi { position: fixed; left: 0; right: 0; bottom: 0; background: var(--carte); border-top: 1px solid var(--bord); padding: 10px 12px; padding-bottom: max(10px, env(safe-area-inset-bottom)); z-index: 9; }
+    .barre-envoi .interieur { max-width: 760px; margin: 0 auto; display: flex; gap: 8px; }
+    .voile { position: fixed; inset: 0; background: rgba(2, 6, 23, .6); z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .fenetre { background: var(--carte); color: var(--texte); border-radius: 16px; padding: 18px; width: 100%; max-width: 520px; max-height: 92vh; overflow: auto; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+    .fenetre h2 { margin: 0 0 10px; font-size: 20px; }
+    .fenetre ol { padding-left: 22px; margin: 8px 0 14px; }
+    .fenetre li { margin-bottom: 8px; }
+    .adresse-boite { font-size: 20px; font-weight: 800; word-break: break-all; background: var(--fond); border: 2px dashed var(--accent); border-radius: 10px; padding: 8px 10px; margin-top: 4px; display: block; }
+    .message { position: fixed; left: 50%; transform: translateX(-50%); bottom: 90px; background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 12px; z-index: 60; font-size: 16px; max-width: 90vw; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+    .erreur { color: var(--danger); font-weight: 600; }
+    .vide { text-align: center; color: var(--doux); padding: 18px 8px; }
+</style>
+</head>
+<body>
+<header>
+    <button type="button" id="btn-retour" title="Retour à la liste des fiches" style="display:none;">←</button>
+    <img id="logo-entete" src="logo-entete.png" alt="" style="height:26px; max-width:96px; object-fit:contain;" onerror="this.style.display='none'">
+    <style>@media (max-width: 420px) { #logo-entete { display: none; } }</style>
+    <h1 id="titre">Fiche chantier</h1>
+    <button type="button" id="btn-theme" title="Jour / nuit">🌙</button>
+    <button type="button" id="btn-reglages" title="Réglages">⚙️</button>
+</header>
+<main id="contenu"></main>
+<div id="barre" class="barre-envoi" style="display:none;"><div class="interieur" id="barre-interieur"></div></div>
+
+<script>
+'use strict';
+// ============================================================
+// Appli « Fiche chantier » (conducteurs de travaux) : la fiche est remplie sur la tablette, même sans réseau,
+// gardée dans la tablette (IndexedDB), puis envoyée par mail à la boîte de l'ERP avec un fichier « fiche » lu par l'ERP.
+// ES2017 maximum (pas de ?. ni de ??). Aucune donnée de l'entreprise dans ce fichier.
+// ============================================================
+var CLE_REGLAGES = 'fiche_chantier_reglages';
+var CLE_THEME = 'fiche_chantier_theme';
+var CLE_REPLI = 'fiche_chantier_repli';
+var MAX_PIECES = 20, MAX_TOTAL = 20 * 1024 * 1024, MAX_PDF = 10 * 1024 * 1024, COTE_MAX = 1600;
+var ROLES = ['Client', 'Gardien', 'Architecte', 'Maître d\'œuvre', 'Autre corps d\'état', 'Autre'];
+var MOTIF_EMAIL = /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[^\s@<>()",;:]+$/;
+
+var vue = 'accueil', ficheCourante = null, urlsVignettes = [], minuteurSauvegarde = null;
+
+// ---------- petits outils ----------
+function el(id) { return document.getElementById(id); }
+function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function deux(n) { return (n < 10 ? '0' : '') + n; }
+function dateHeureFr(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return deux(d.getDate()) + '/' + deux(d.getMonth() + 1) + '/' + d.getFullYear() + ' à ' + deux(d.getHours()) + ':' + deux(d.getMinutes());
+}
+function dateFr(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; }
+function isoAvecFuseau(d) {
+    var dec = -d.getTimezoneOffset(), signe = dec >= 0 ? '+' : '-';
+    dec = Math.abs(dec);
+    return d.getFullYear() + '-' + deux(d.getMonth() + 1) + '-' + deux(d.getDate()) + 'T' + deux(d.getHours()) + ':' + deux(d.getMinutes()) + ':' + deux(d.getSeconds()) + signe + deux(Math.floor(dec / 60)) + ':' + deux(dec % 60);
+}
+function idAleatoire() {
+    var o = new Uint8Array(16);
+    if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(o);
+    else for (var i = 0; i < 16; i++) o[i] = Math.floor(Math.random() * 256);
+    return Array.prototype.map.call(o, function (b) { return (b < 16 ? '0' : '') + b.toString(16); }).join('');
+}
+function tailleTexte(n) { return n >= 1048576 ? (Math.round(n / 104857.6) / 10).toString().replace('.', ',') + ' Mo' : Math.max(1, Math.round(n / 1024)) + ' Ko'; }
+function lire(obj, chemin) { return chemin.split('.').reduce(function (o, k) { return o == null ? undefined : o[k]; }, obj); }
+function ecrire(obj, chemin, v) {
+    var cles = chemin.split('.'), o = obj;
+    for (var i = 0; i < cles.length - 1; i++) { if (o[cles[i]] == null || typeof o[cles[i]] !== 'object') o[cles[i]] = {}; o = o[cles[i]]; }
+    o[cles[cles.length - 1]] = v;
+}
+var minuteurMessage = null;
+function message(t, duree) {
+    var m = el('message-flottant');
+    if (!m) { m = document.createElement('div'); m.id = 'message-flottant'; m.className = 'message'; m.setAttribute('role', 'status'); document.body.appendChild(m); }
+    m.textContent = t; m.style.display = 'block';
+    if (minuteurMessage) clearTimeout(minuteurMessage);
+    minuteurMessage = setTimeout(function () { m.style.display = 'none'; }, duree || 2500);
+}
+
+// ---------- réglages ----------
+function reglages() {
+    try { var r = JSON.parse(localStorage.getItem(CLE_REGLAGES) || '{}'); return { nom: r.nom || '', email: r.email || '', boite: r.boite || '' }; }
+    catch (e) { return { nom: '', email: '', boite: '' }; }
+}
+function reglagesComplets() { var r = reglages(); return !!(r.nom && MOTIF_EMAIL.test(r.email) && MOTIF_EMAIL.test(r.boite)); }
+function controlerReglages(r) {
+    var nom = String(r.nom || '').trim(), email = String(r.email || '').trim(), boite = String(r.boite || '').trim();
+    if (!nom) return { erreur: 'Indiquez votre nom.' };
+    if (nom.length > 120 || email.length > 120 || boite.length > 120) return { erreur: 'Texte trop long (120 caractères au plus).' };
+    if (!MOTIF_EMAIL.test(email)) return { erreur: 'Votre adresse mail n\'est pas valable (exemple : prenom.nom@entreprise.fr).' };
+    if (!MOTIF_EMAIL.test(boite)) return { erreur: 'L\'adresse de la boîte de l\'ERP n\'est pas valable.' };
+    return { nom: nom, email: email, boite: boite };
+}
+function enregistrerReglages(r) { localStorage.setItem(CLE_REGLAGES, JSON.stringify(r)); }
+// Lien de mise en place : …#config=<base64url d'un JSON {"nom","email","boite"}>
+function lireLienConfig() {
+    var m = /[#&]config=([A-Za-z0-9_\-]+={0,2})/.exec(location.hash || '');
+    if (!m) return false;
+    var ok = false;
+    try {
+        var b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
+        while (b64.length % 4) b64 += '=';
+        var binaire = atob(b64), texte;
+        if (window.TextDecoder) {
+            var octets = new Uint8Array(binaire.length);
+            for (var i = 0; i < binaire.length; i++) octets[i] = binaire.charCodeAt(i);
+            texte = new TextDecoder('utf-8').decode(octets);
+        } else texte = decodeURIComponent(escape(binaire));
+        var r = controlerReglages(JSON.parse(texte));
+        if (r.erreur) message('Lien de réglage refusé : ' + r.erreur, 5000);
+        else { enregistrerReglages(r); ok = true; message('✅ Réglages reçus', 3500); }
+    } catch (e) { message('Lien de réglage illisible.', 4000); }
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { location.hash = ''; }
+    return ok;
+}
+
+// ---------- thème jour / nuit ----------
+function appliquerTheme() {
+    var t = '';
+    try { t = localStorage.getItem(CLE_THEME) || ''; } catch (e) { t = ''; }
+    if (t) document.documentElement.setAttribute('data-theme', t); else document.documentElement.removeAttribute('data-theme');
+}
+function estSombre() {
+    var t = document.documentElement.getAttribute('data-theme');
+    if (t) return t === 'sombre';
+    return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+}
+function basculerTheme() {
+    try { localStorage.setItem(CLE_THEME, estSombre() ? 'clair' : 'sombre'); } catch (e) { /* rien */ }
+    appliquerTheme();
+}
+
+// ---------- IndexedDB (brouillons avec photos) ----------
+var base = null;
+function ouvrirBase() {
+    if (base) return Promise.resolve(base);
+    return new Promise(function (ok, ko) {
+        var r = indexedDB.open('fiche_chantier', 1);
+        r.onupgradeneeded = function () { if (!r.result.objectStoreNames.contains('fiches')) r.result.createObjectStore('fiches', { keyPath: 'id' }); };
+        r.onsuccess = function () { base = r.result; ok(base); };
+        r.onerror = function () { ko(r.error); };
+    });
+}
+function operation(mode, action) {
+    return ouvrirBase().then(function (db) {
+        return new Promise(function (ok, ko) {
+            var tx = db.transaction('fiches', mode), st = tx.objectStore('fiches'), req = action(st);
+            tx.oncomplete = function () { ok(req ? req.result : undefined); };
+            tx.onerror = function () { ko(tx.error); };
+            tx.onabort = function () { ko(tx.error || new Error('Enregistrement impossible (mémoire pleine ?)')); };
+        });
+    });
+}
+function toutesLesFiches() { return operation('readonly', function (st) { return st.getAll(); }); }
+function lireFiche(id) { return operation('readonly', function (st) { return st.get(id); }); }
+function enregistrerFiche(f) { f.modifieLe = new Date().toISOString(); return operation('readwrite', function (st) { return st.put(f); }); }
+function supprimerFiche(id) { return operation('readwrite', function (st) { return st.delete(id); }); }
+
+function ficheVide() {
+    return {
+        id: idAleatoire(), etat: 'brouillon', creeLe: new Date().toISOString(), modifieLe: new Date().toISOString(), envoyeeLe: '',
+        chantier: { ref: '', nom: '' },
+        adresse: { rue: '', codePostal: '', ville: '', gps: null },
+        contacts: [],
+        acces: { accesCamion: '', stationnement: '', horaires: '', etage: '', ascenseur: '', levage: '', stockage: '', occupe: '', remarques: '' },
+        dates: { demarrage: '', pose: '', reception: '', reunions: '' },
+        remarques: '',
+        pieces: []   // {id, type: 'photo'|'document', nom, legende, blob}
+    };
+}
+
+// ---------- affichage ----------
+function viderVignettes() { urlsVignettes.forEach(function (u) { try { URL.revokeObjectURL(u); } catch (e) { /* rien */ } }); urlsVignettes = []; }
+function entete(titre, retour) {
+    el('titre').textContent = titre;
+    el('btn-retour').style.display = retour ? 'inline-flex' : 'none';
+}
+function barre(html) {
+    el('barre').style.display = html ? 'block' : 'none';
+    el('barre-interieur').innerHTML = html || '';
+}
+
+function afficherAccueil() {
+    vue = 'accueil'; ficheCourante = null; viderVignettes();
+    entete('Fiche chantier', false);
+    barre('');
+    toutesLesFiches().then(function (liste) {
+        liste.sort(function (a, b) { return String(b.modifieLe).localeCompare(String(a.modifieLe)); });
+        var lignes = liste.map(function (f) {
+            var titre = (f.chantier.ref || '(sans n°)') + (f.chantier.nom ? ' — ' + f.chantier.nom : '');
+            var etat = f.etat === 'envoyee'
+                ? '<span class="badge envoyee">Envoyée le ' + esc(dateHeureFr(f.envoyeeLe)) + '</span>'
+                : '<span class="badge brouillon">Brouillon</span>';
+            var nbPhotos = f.pieces.filter(function (p) { return p.type === 'photo'; }).length;
+            var boutons = f.etat === 'envoyee'
+                ? '<button type="button" class="btn" data-ouvrir="' + esc(f.id) + '">Voir</button><button type="button" class="btn plein" data-copier="' + esc(f.id) + '">Compléter et renvoyer</button>'
+                : '<button type="button" class="btn plein" data-ouvrir="' + esc(f.id) + '">Continuer</button>';
+            return '<div class="carte"><div class="liste-fiche"><div class="titre">' + esc(titre) + '</div>' + etat + '</div>'
+                + '<div class="doux" style="margin:6px 0 10px;">Modifiée le ' + esc(dateHeureFr(f.modifieLe)) + (nbPhotos ? ' · ' + nbPhotos + ' photo' + (nbPhotos > 1 ? 's' : '') : '') + '</div>'
+                + '<div class="rangee">' + boutons + '</div></div>';
+        });
+        el('contenu').innerHTML = '<div class="aide">💡 Remplissez une fiche par chantier, même sans réseau : tout est gardé sur la tablette. Appuyez ensuite sur « Envoyer la fiche » : elle part par mail à l\'ERP avec les photos.</div>'
+            + (reglagesComplets() ? '' : '<div class="carte" style="border-color:var(--alerte);"><b>⚙️ Réglages à faire</b><p class="doux" style="margin:6px 0 10px;">Votre nom, votre adresse mail et l\'adresse de la boîte de l\'ERP sont nécessaires pour envoyer une fiche.</p><button type="button" class="btn" id="btn-aller-reglages">Ouvrir les réglages</button></div>')
+            + '<button type="button" class="btn plein large" id="btn-nouvelle" style="min-height:56px; font-size:19px; margin-bottom:14px;">➕ Nouvelle fiche chantier</button>'
+            + (lignes.length ? lignes.join('') : '<div class="vide">Aucune fiche pour l\'instant.</div>');
+        el('btn-nouvelle').onclick = nouvelleFiche;
+        var r = el('btn-aller-reglages'); if (r) r.onclick = afficherReglages;
+        Array.prototype.forEach.call(document.querySelectorAll('[data-ouvrir]'), function (b) { b.onclick = function () { ouvrirFiche(b.getAttribute('data-ouvrir')); }; });
+        Array.prototype.forEach.call(document.querySelectorAll('[data-copier]'), function (b) { b.onclick = function () { copierFiche(b.getAttribute('data-copier')); }; });
+    }).catch(function (e) {
+        el('contenu').innerHTML = '<div class="carte erreur">Impossible de lire les fiches gardées sur la tablette (' + esc(e && e.message) + ').</div>';
+    });
+}
+
+function afficherReglages() {
+    vue = 'reglages'; viderVignettes();
+    entete('Réglages', true);
+    barre('');
+    var r = reglages();
+    el('contenu').innerHTML = '<div class="carte"><h2 style="margin:0 0 6px; font-size:20px;">⚙️ Réglages</h2>'
+        + '<p class="doux" style="margin:0 0 6px;">Une seule fois par tablette. Ils restent sur cette tablette.</p>'
+        + '<label for="r-nom">Votre nom</label><input type="text" id="r-nom" maxlength="120" autocomplete="name" value="' + esc(r.nom) + '">'
+        + '<label for="r-email">Votre adresse mail (celle de la messagerie de cette tablette)</label><input type="email" id="r-email" maxlength="120" autocomplete="email" inputmode="email" value="' + esc(r.email) + '">'
+        + '<label for="r-boite">Adresse de la boîte de l\'ERP</label><input type="email" id="r-boite" maxlength="120" inputmode="email" value="' + esc(r.boite) + '">'
+        + '<p id="r-erreur" class="erreur" style="min-height:1.4em; margin:10px 0 0;"></p>'
+        + '<button type="button" class="btn plein large" id="r-enregistrer" style="margin-top:6px;">Enregistrer</button></div>';
+    el('r-enregistrer').onclick = function () {
+        var c = controlerReglages({ nom: el('r-nom').value, email: el('r-email').value, boite: el('r-boite').value });
+        if (c.erreur) { el('r-erreur').textContent = c.erreur; return; }
+        enregistrerReglages(c);
+        message('✅ Réglages enregistrés');
+        if (ficheCourante) afficherFiche(); else afficherAccueil();
+    };
+}
+
+function nouvelleFiche() {
+    var f = ficheVide();
+    enregistrerFiche(f).then(function () { ficheCourante = f; afficherFiche(); }).catch(erreurEnregistrement);
+}
+function ouvrirFiche(id) {
+    lireFiche(id).then(function (f) { if (!f) { afficherAccueil(); return; } ficheCourante = f; afficherFiche(); });
+}
+function copierFiche(id) {
+    lireFiche(id).then(function (f) {
+        if (!f) return;
+        var c = JSON.parse(JSON.stringify(f, function (k, v) { return k === 'blob' ? undefined : v; }));
+        c.id = idAleatoire(); c.etat = 'brouillon'; c.envoyeeLe = ''; c.creeLe = new Date().toISOString();
+        c.pieces = f.pieces.map(function (p) { return { id: idAleatoire(), type: p.type, nom: p.nom, legende: p.legende, blob: p.blob }; });
+        return enregistrerFiche(c).then(function () { ficheCourante = c; afficherFiche(); message('Copie prête : complétez puis renvoyez.', 3500); });
+    }).catch(erreurEnregistrement);
+}
+function erreurEnregistrement(e) { message('⚠️ Enregistrement impossible sur la tablette : ' + (e && e.message ? e.message : 'erreur'), 5000); }
+
+function etatRepli() { try { return JSON.parse(localStorage.getItem(CLE_REPLI) || '{}') || {}; } catch (e) { return {}; } }
+function bloc(cle, titre, corps, compte) {
+    var ferme = etatRepli()[cle] === true;
+    return '<section class="bloc' + (ferme ? ' ferme' : '') + '" data-bloc="' + cle + '"><button type="button" class="bloc-titre" aria-expanded="' + (ferme ? 'false' : 'true') + '"><span class="fleche">' + (ferme ? '▸' : '▾') + '</span>' + titre
+        + '<span class="compte" data-compte="' + cle + '">' + (compte || '') + '</span></button><div class="bloc-corps">' + corps + '</div></section>';
+}
+function champ(chemin, libelle, type, attrs) {
+    var id = 'c-' + chemin.replace(/\./g, '-');
+    return '<label for="' + id + '">' + libelle + '</label><input type="' + (type || 'text') + '" id="' + id + '" data-champ="' + chemin + '" value="' + esc(lire(ficheCourante, chemin) || '') + '"' + (attrs || '') + '>';
+}
+function zone(chemin, libelle, attrs) {
+    var id = 'c-' + chemin.replace(/\./g, '-');
+    return '<label for="' + id + '">' + libelle + '</label><textarea id="' + id + '" data-champ="' + chemin + '"' + (attrs || '') + '>' + esc(lire(ficheCourante, chemin) || '') + '</textarea>';
+}
+function choixOuiNon(chemin, libelle) {
+    var id = 'c-' + chemin.replace(/\./g, '-'), v = lire(ficheCourante, chemin) || '';
+    return '<label for="' + id + '">' + libelle + '</label><select id="' + id + '" data-champ="' + chemin + '">'
+        + [['', 'Ne sait pas'], ['oui', 'Oui'], ['non', 'Non']].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === v ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>';
+}
+
+function afficherFiche() {
+    vue = 'fiche'; viderVignettes();
+    var f = ficheCourante, envoyee = f.etat === 'envoyee';
+    entete(f.chantier.ref ? 'Chantier ' + f.chantier.ref : 'Nouvelle fiche', true);
+    var html = '';
+    if (envoyee) html += '<div class="aide">✅ Fiche envoyée le ' + esc(dateHeureFr(f.envoyeeLe)) + '. Elle ne se modifie plus : « Compléter et renvoyer » en fait une copie à compléter.</div>';
+    html += '<fieldset id="formulaire"' + (envoyee ? ' disabled' : '') + '>';
+    html += bloc('chantier', '1. Chantier', champ('chantier.ref', 'N° de chantier <span class="erreur">*</span>', 'text', ' maxlength="40" inputmode="text" placeholder="ex. 25095" autocomplete="off"')
+        + champ('chantier.nom', 'Nom du chantier', 'text', ' maxlength="150" autocomplete="off"'));
+    html += bloc('adresse', '2. Adresse', champ('adresse.rue', 'Rue', 'text', ' maxlength="200" autocomplete="off"')
+        + champ('adresse.codePostal', 'Code postal', 'text', ' maxlength="10" inputmode="numeric" autocomplete="off"')
+        + champ('adresse.ville', 'Ville', 'text', ' maxlength="100" autocomplete="off"')
+        + '<div class="rangee" style="margin-top:12px;"><button type="button" class="btn" id="btn-gps">📍 Prendre ma position</button><span id="gps-etat"></span></div>');
+    html += bloc('contacts', '3. Contacts', '<div id="liste-contacts"></div><button type="button" class="btn" id="btn-contact" style="margin-top:6px;">➕ Ajouter un contact</button>', f.contacts.length ? String(f.contacts.length) : '');
+    html += bloc('acces', '4. Accès et livraison', champ('acces.accesCamion', 'Accès camion', 'text', ' maxlength="300"')
+        + champ('acces.stationnement', 'Stationnement', 'text', ' maxlength="300"')
+        + champ('acces.horaires', 'Horaires autorisés', 'text', ' maxlength="200" placeholder="ex. 8 h – 17 h, pas le samedi"')
+        + champ('acces.etage', 'Étage', 'text', ' maxlength="60"')
+        + choixOuiNon('acces.ascenseur', 'Ascenseur')
+        + champ('acces.levage', 'Grue ou nacelle (levage)', 'text', ' maxlength="300"')
+        + champ('acces.stockage', 'Lieu de stockage sur place', 'text', ' maxlength="300"')
+        + choixOuiNon('acces.occupe', 'Site occupé')
+        + zone('acces.remarques', 'Remarques sur l\'accès', ' maxlength="1500"'));
+    html += bloc('dates', '5. Dates clés', champ('dates.demarrage', 'Démarrage du chantier', 'date')
+        + champ('dates.pose', 'Pose souhaitée', 'date')
+        + champ('dates.reception', 'Réception prévue', 'date')
+        + champ('dates.reunions', 'Réunions de chantier', 'text', ' maxlength="200" placeholder="ex. tous les mardis 9 h"'));
+    html += bloc('pieces', '6. Photos et documents', '<div id="liste-pieces"></div>'
+        + '<div class="rangee" style="margin-top:8px;"><button type="button" class="btn" id="btn-photos">📷 Prendre / ajouter des photos</button><button type="button" class="btn" id="btn-pdf">📄 Ajouter un document PDF</button></div>'
+        + '<input type="file" id="fichier-photos" accept="image/*" multiple style="display:none;"><input type="file" id="fichier-pdf" accept="application/pdf,.pdf" multiple style="display:none;">'
+        + '<p class="doux" id="pieces-limite" style="margin:8px 0 0;"></p>', f.pieces.length ? String(f.pieces.length) : '');
+    html += bloc('remarques', '7. Remarques générales', zone('remarques', 'Remarques', ' maxlength="3000"'));
+    html += '</fieldset>';
+    if (!envoyee) html += '<button type="button" class="btn danger" id="btn-supprimer" style="margin-top:18px;">Supprimer ce brouillon</button>';
+    el('contenu').innerHTML = html;
+    barre(envoyee
+        ? '<button type="button" class="btn" id="btn-liste" style="flex:1;">← Liste</button><button type="button" class="btn plein" id="btn-recopier" style="flex:2;">Compléter et renvoyer</button>'
+        : '<button type="button" class="btn plein large" id="btn-envoyer" style="min-height:56px; font-size:19px;">✉️ Envoyer la fiche</button>');
+
+    Array.prototype.forEach.call(document.querySelectorAll('.bloc-titre'), function (b) {
+        b.onclick = function () {
+            var s = b.parentNode, cle = s.getAttribute('data-bloc'), ferme = !s.classList.contains('ferme'), e = etatRepli();
+            s.classList.toggle('ferme', ferme); b.setAttribute('aria-expanded', ferme ? 'false' : 'true');
+            b.querySelector('.fleche').textContent = ferme ? '▸' : '▾';
+            e[cle] = ferme; try { localStorage.setItem(CLE_REPLI, JSON.stringify(e)); } catch (x) { /* rien */ }
+        };
+    });
+    var form = el('formulaire');
+    form.addEventListener('input', surSaisie);
+    form.addEventListener('change', surSaisie);
+    afficherContacts(); afficherPieces(); afficherGps();
+    if (!envoyee) {
+        el('btn-gps').onclick = prendrePosition;
+        el('btn-contact').onclick = function () { ficheCourante.contacts.push({ role: 'Client', nom: '', telephone: '', email: '', remarque: '' }); afficherContacts(); sauverBientot(); };
+        el('btn-photos').onclick = function () { el('fichier-photos').click(); };
+        el('btn-pdf').onclick = function () { el('fichier-pdf').click(); };
+        el('fichier-photos').onchange = function () { ajouterPhotos(this.files); this.value = ''; };
+        el('fichier-pdf').onchange = function () { ajouterPdf(this.files); this.value = ''; };
+        el('btn-supprimer').onclick = function () {
+            if (!confirm('Supprimer ce brouillon et ses photos ? C\'est définitif.')) return;
+            supprimerFiche(ficheCourante.id).then(afficherAccueil);
+        };
+        el('btn-envoyer').onclick = envoyer;
+    } else {
+        el('btn-liste').onclick = afficherAccueil;
+        el('btn-recopier').onclick = function () { copierFiche(ficheCourante.id); };
+    }
+}
+
+function surSaisie(e) {
+    var t = e.target;
+    if (!t || ficheCourante.etat === 'envoyee') return;
+    var chemin = t.getAttribute('data-champ');
+    if (chemin) {
+        ecrire(ficheCourante, chemin, t.value);
+        if (chemin === 'chantier.ref') entete(t.value.trim() ? 'Chantier ' + t.value.trim() : 'Nouvelle fiche', true);
+        sauverBientot(); return;
+    }
+    var ic = t.getAttribute('data-contact');
+    if (ic !== null) { var c = ficheCourante.contacts[parseInt(ic, 10)]; if (c) { c[t.getAttribute('data-cle')] = t.value; sauverBientot(); } return; }
+    var ip = t.getAttribute('data-legende');
+    if (ip !== null) { var p = ficheCourante.pieces.filter(function (x) { return x.id === ip; })[0]; if (p) { p.legende = t.value; sauverBientot(); } }
+}
+function sauverBientot() {
+    if (minuteurSauvegarde) clearTimeout(minuteurSauvegarde);
+    minuteurSauvegarde = setTimeout(function () { minuteurSauvegarde = null; enregistrerFiche(ficheCourante).catch(erreurEnregistrement); }, 400);
+}
+function sauverMaintenant() {
+    if (minuteurSauvegarde) { clearTimeout(minuteurSauvegarde); minuteurSauvegarde = null; }
+    return ficheCourante ? enregistrerFiche(ficheCourante) : Promise.resolve();
+}
+function majCompte(cle, n) { var s = document.querySelector('[data-compte="' + cle + '"]'); if (s) s.textContent = n ? String(n) : ''; }
+
+function afficherContacts() {
+    var z = el('liste-contacts'); if (!z) return;
+    var envoyee = ficheCourante.etat === 'envoyee';
+    z.innerHTML = ficheCourante.contacts.length ? ficheCourante.contacts.map(function (c, i) {
+        return '<div class="sous-carte"><label>Rôle</label><select data-contact="' + i + '" data-cle="role">'
+            + ROLES.map(function (r) { return '<option' + (r === c.role ? ' selected' : '') + '>' + esc(r) + '</option>'; }).join('') + '</select>'
+            + '<label>Nom</label><input type="text" maxlength="120" data-contact="' + i + '" data-cle="nom" value="' + esc(c.nom) + '">'
+            + '<label>Téléphone</label><input type="tel" maxlength="40" inputmode="tel" data-contact="' + i + '" data-cle="telephone" value="' + esc(c.telephone) + '">'
+            + '<label>Mail</label><input type="email" maxlength="120" inputmode="email" data-contact="' + i + '" data-cle="email" value="' + esc(c.email) + '">'
+            + '<label>Remarque</label><input type="text" maxlength="300" data-contact="' + i + '" data-cle="remarque" value="' + esc(c.remarque) + '">'
+            + (envoyee ? '' : '<button type="button" class="btn danger" data-retirer-contact="' + i + '" style="margin-top:10px;">Retirer ce contact</button>') + '</div>';
+    }).join('') : '<p class="doux" style="margin:0;">Aucun contact pour l\'instant.</p>';
+    Array.prototype.forEach.call(z.querySelectorAll('[data-retirer-contact]'), function (b) {
+        b.onclick = function () {
+            var i = parseInt(b.getAttribute('data-retirer-contact'), 10), c = ficheCourante.contacts[i];
+            if (!confirm('Retirer le contact ' + ((c && (c.nom || c.role)) || '') + ' ?')) return;
+            ficheCourante.contacts.splice(i, 1); afficherContacts(); sauverBientot();
+        };
+    });
+    majCompte('contacts', ficheCourante.contacts.length);
+}
+
+function afficherGps(erreur) {
+    var z = el('gps-etat'); if (!z) return;
+    var g = ficheCourante.adresse.gps;
+    z.innerHTML = (erreur ? '<span class="erreur">' + esc(erreur) + '</span> ' : '')
+        + (g ? '<a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps?q=' + encodeURIComponent(g.lat + ',' + g.lon) + '">Voir sur la carte</a> <span class="doux">(précision ' + esc(g.precision) + ' m)</span>' : '');
+}
+function prendrePosition() {
+    if (!navigator.geolocation) { message('Cette tablette ne donne pas sa position.', 4000); return; }
+    var z = el('gps-etat'); if (z) z.innerHTML = '<span class="doux">Recherche de la position…</span>';
+    navigator.geolocation.getCurrentPosition(function (p) {
+        ficheCourante.adresse.gps = { lat: Math.round(p.coords.latitude * 1e6) / 1e6, lon: Math.round(p.coords.longitude * 1e6) / 1e6, precision: Math.round(p.coords.accuracy || 0) };
+        afficherGps(); sauverBientot(); message('📍 Position enregistrée');
+    }, function (e) {
+        var t = e && e.code === 1 ? 'Position refusée : autorisez la localisation pour cette appli dans les réglages de la tablette.'
+            : e && e.code === 3 ? 'Position trop longue à trouver : réessayez dehors ou près d\'une fenêtre.' : 'Position introuvable pour l\'instant.';
+        afficherGps(t);
+    }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 });
+}
+
+// ---------- photos et documents ----------
+function totalPieces() { return ficheCourante.pieces.reduce(function (s, p) { return s + (p.blob ? p.blob.size : 0); }, 0); }
+function afficherPieces() {
+    var z = el('liste-pieces'); if (!z) return;
+    viderVignettes();
+    var envoyee = ficheCourante.etat === 'envoyee';
+    z.innerHTML = ficheCourante.pieces.length ? ficheCourante.pieces.map(function (p) {
+        var visuel;
+        if (p.type === 'photo' && p.blob) { var u = URL.createObjectURL(p.blob); urlsVignettes.push(u); visuel = '<img class="vignette" alt="Photo" src="' + u + '">'; }
+        else visuel = '<div class="icone-doc">📄</div>';
+        return '<div class="sous-carte piece">' + visuel + '<div class="infos"><div class="doux">' + (p.type === 'photo' ? 'Photo' : 'Document : ' + esc(p.nom)) + ' · ' + tailleTexte(p.blob ? p.blob.size : 0) + '</div>'
+            + '<label style="margin-top:4px;">Légende</label><input type="text" maxlength="200" data-legende="' + esc(p.id) + '" value="' + esc(p.legende) + '">'
+            + (envoyee ? '' : '<button type="button" class="btn danger" data-retirer-piece="' + esc(p.id) + '" style="margin-top:8px;">Retirer</button>') + '</div></div>';
+    }).join('') : '<p class="doux" style="margin:0;">Aucune photo ni document.</p>';
+    Array.prototype.forEach.call(z.querySelectorAll('[data-retirer-piece]'), function (b) {
+        b.onclick = function () {
+            if (!confirm('Retirer cette pièce de la fiche ?')) return;
+            var id = b.getAttribute('data-retirer-piece');
+            ficheCourante.pieces = ficheCourante.pieces.filter(function (p) { return p.id !== id; });
+            afficherPieces(); sauverBientot();
+        };
+    });
+    var lim = el('pieces-limite');
+    if (lim) lim.textContent = ficheCourante.pieces.length + ' / ' + MAX_PIECES + ' pièces · ' + tailleTexte(totalPieces()) + ' / 20 Mo';
+    majCompte('pieces', ficheCourante.pieces.length);
+}
+function reduirePhoto(fichier) {
+    return new Promise(function (ok, ko) {
+        var url = URL.createObjectURL(fichier), img = new Image();
+        img.onload = function () {
+            var w = img.naturalWidth, h = img.naturalHeight, r = Math.min(1, COTE_MAX / Math.max(w, h));
+            var c = document.createElement('canvas');
+            c.width = Math.max(1, Math.round(w * r)); c.height = Math.max(1, Math.round(h * r));
+            var ctx = c.getContext('2d');
+            ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
+            ctx.drawImage(img, 0, 0, c.width, c.height);
+            URL.revokeObjectURL(url);
+            c.toBlob(function (b) { if (b) ok(b); else ko(new Error('photo illisible')); }, 'image/jpeg', 0.8);
+        };
+        img.onerror = function () { URL.revokeObjectURL(url); ko(new Error('photo illisible')); };
+        img.src = url;
+    });
+}
+function ajouterPhotos(liste) {
+    var fichiers = Array.prototype.slice.call(liste || []);
+    if (!fichiers.length) return;
+    message('Préparation des photos…', 10000);
+    var refus = [];
+    fichiers.reduce(function (p, f) {
+        return p.then(function () {
+            if (ficheCourante.pieces.length >= MAX_PIECES) { refus.push('20 pièces au plus'); return; }
+            return reduirePhoto(f).then(function (b) {
+                if (totalPieces() + b.size > MAX_TOTAL) { refus.push('20 Mo au plus en tout'); return; }
+                ficheCourante.pieces.push({ id: idAleatoire(), type: 'photo', nom: f.name || 'photo.jpg', legende: '', blob: b });
+            }, function () { refus.push((f.name || 'une photo') + ' illisible'); });
+        });
+    }, Promise.resolve()).then(function () {
+        afficherPieces();
+        return sauverMaintenant();
+    }).then(function () {
+        if (refus.length) message('⚠️ Pas tout ajouté : ' + refus.filter(function (x, i) { return refus.indexOf(x) === i; }).join(', '), 5000);
+        else message('✅ Photo' + (fichiers.length > 1 ? 's' : '') + ' ajoutée' + (fichiers.length > 1 ? 's' : ''));
+    }).catch(erreurEnregistrement);
+}
+function ajouterPdf(liste) {
+    var refus = [];
+    Array.prototype.forEach.call(liste || [], function (f) {
+        var estPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name || '');
+        if (!estPdf) { refus.push((f.name || 'fichier') + ' n\'est pas un PDF'); return; }
+        if (f.size > MAX_PDF) { refus.push((f.name || 'PDF') + ' dépasse 10 Mo'); return; }
+        if (ficheCourante.pieces.length >= MAX_PIECES) { refus.push('20 pièces au plus'); return; }
+        if (totalPieces() + f.size > MAX_TOTAL) { refus.push('20 Mo au plus en tout'); return; }
+        ficheCourante.pieces.push({ id: idAleatoire(), type: 'document', nom: String(f.name || 'document.pdf').slice(0, 150), legende: '', blob: f.slice(0, f.size, 'application/pdf') });
+    });
+    afficherPieces();
+    sauverMaintenant().then(function () { if (refus.length) message('⚠️ ' + refus.join(' ; '), 5000); }).catch(erreurEnregistrement);
+}
+
+// ---------- envoi ----------
+function refNettoyee(ref) { return String(ref || '').replace(/[^A-Za-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'sans-numero'; }
+function nommerPieces(f) {
+    var np = 0, nd = 0;
+    return f.pieces.map(function (p) { return { piece: p, fichier: p.type === 'photo' ? 'photo-' + (++np) + '.jpg' : 'doc-' + (++nd) + '.pdf' }; });
+}
+function jsonFiche(f, nommees, idEnvoi) {
+    var r = reglages(), t = function (v) { return String(v == null ? '' : v).trim(); };
+    var g = f.adresse.gps;
+    return {
+        format: 'fiche-chantier-fabrix', version: 1, id: idEnvoi, creeLe: isoAvecFuseau(new Date()),
+        conducteur: { nom: r.nom, email: r.email },
+        chantier: { ref: t(f.chantier.ref), nom: t(f.chantier.nom) },
+        adresse: { rue: t(f.adresse.rue), codePostal: t(f.adresse.codePostal), ville: t(f.adresse.ville), gps: g ? { lat: g.lat, lon: g.lon, precision: g.precision } : null },
+        contacts: f.contacts.map(function (c) { return { role: t(c.role), nom: t(c.nom), telephone: t(c.telephone), email: t(c.email), remarque: t(c.remarque) }; })
+            .filter(function (c) { return c.nom || c.telephone || c.email || c.remarque; }),
+        acces: { accesCamion: t(f.acces.accesCamion), stationnement: t(f.acces.stationnement), horaires: t(f.acces.horaires), etage: t(f.acces.etage),
+                 ascenseur: f.acces.ascenseur === 'oui' || f.acces.ascenseur === 'non' ? f.acces.ascenseur : '', levage: t(f.acces.levage),
+                 stockage: t(f.acces.stockage), occupe: f.acces.occupe === 'oui' || f.acces.occupe === 'non' ? f.acces.occupe : '', remarques: t(f.acces.remarques) },
+        dates: { demarrage: /^\d{4}-\d{2}-\d{2}$/.test(f.dates.demarrage) ? f.dates.demarrage : '', pose: /^\d{4}-\d{2}-\d{2}$/.test(f.dates.pose) ? f.dates.pose : '',
+                 reception: /^\d{4}-\d{2}-\d{2}$/.test(f.dates.reception) ? f.dates.reception : '', reunions: t(f.dates.reunions) },
+        remarques: t(f.remarques),
+        pieces: nommees.map(function (n) { return { fichier: n.fichier, type: n.piece.type, legende: n.piece.type === 'document' ? (t(n.piece.legende) || t(n.piece.nom)) : t(n.piece.legende) }; })
+    };
+}
+function texteFiche(objet) { return 'FICHE-CHANTIER-FABRIX 1\n' + JSON.stringify(objet) + '\nFIN-FICHE\n'; }
+function resume(o) {
+    var l = ['Fiche chantier ' + o.chantier.ref + (o.chantier.nom ? ' — ' + o.chantier.nom : ''), ''];
+    var adr = [o.adresse.rue, [o.adresse.codePostal, o.adresse.ville].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+    if (adr) l.push('Adresse : ' + adr);
+    if (o.adresse.gps) l.push('Position : https://www.google.com/maps?q=' + o.adresse.gps.lat + ',' + o.adresse.gps.lon);
+    if (o.contacts.length) { l.push('', 'Contacts :'); o.contacts.forEach(function (c) { l.push('- ' + [c.role, c.nom, c.telephone, c.email].filter(Boolean).join(' · ') + (c.remarque ? ' (' + c.remarque + ')' : '')); }); }
+    var a = o.acces, acc = [['Accès camion', a.accesCamion], ['Stationnement', a.stationnement], ['Horaires', a.horaires], ['Étage', a.etage], ['Ascenseur', a.ascenseur],
+        ['Levage', a.levage], ['Stockage', a.stockage], ['Site occupé', a.occupe], ['Remarques accès', a.remarques]].filter(function (x) { return x[1]; });
+    if (acc.length) { l.push('', 'Accès et livraison :'); acc.forEach(function (x) { l.push('- ' + x[0] + ' : ' + x[1]); }); }
+    var d = o.dates, dts = [['Démarrage', dateFr(d.demarrage)], ['Pose souhaitée', dateFr(d.pose)], ['Réception prévue', dateFr(d.reception)], ['Réunions', d.reunions]].filter(function (x) { return x[1]; });
+    if (dts.length) { l.push('', 'Dates clés :'); dts.forEach(function (x) { l.push('- ' + x[0] + ' : ' + x[1]); }); }
+    if (o.remarques) l.push('', 'Remarques : ' + o.remarques);
+    var nP = o.pieces.filter(function (p) { return p.type === 'photo'; }).length, nD = o.pieces.length - nP;
+    l.push('', nP + ' photo' + (nP > 1 ? 's' : '') + (nD ? ', ' + nD + ' document' + (nD > 1 ? 's' : '') : '') + ' jointe' + (o.pieces.length > 1 ? 's' : '') + '.');
+    l.push('Envoyé par ' + o.conducteur.nom + ' (' + o.conducteur.email + ')');
+    l.push('', 'Envoyé depuis l\'appli Fiche chantier');
+    return l.join('\n');
+}
+function copierTexte(t) {
+    var ancien = function () {
+        var z = document.createElement('textarea'); z.value = t; z.setAttribute('readonly', ''); z.style.position = 'fixed'; z.style.top = '-1000px';
+        document.body.appendChild(z); z.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } document.body.removeChild(z);
+        return ok;
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t).then(function () { return true; }, function () { return ancien(); });
+    return Promise.resolve(ancien());
+}
+function fenetre(html) {
+    fermerFenetre();
+    var v = document.createElement('div'); v.className = 'voile'; v.id = 'voile';
+    v.innerHTML = '<div class="fenetre" role="dialog" aria-modal="true">' + html + '</div>';
+    document.body.appendChild(v);
+    return v;
+}
+function fermerFenetre() { var v = el('voile'); if (v) v.parentNode.removeChild(v); }
+
+function preparerEnvoi() {
+    var f = ficheCourante, nommees = nommerPieces(f), idEnvoi = idAleatoire(), o = jsonFiche(f, nommees, idEnvoi);
+    var nomFiche = 'fiche-chantier-' + refNettoyee(o.chantier.ref) + '.txt';
+    var fichiers = [new File([texteFiche(o)], nomFiche, { type: 'text/plain' })].concat(nommees.map(function (n) {
+        return new File([n.piece.blob], n.fichier, { type: n.piece.type === 'photo' ? 'image/jpeg' : 'application/pdf' });
+    }));
+    return { objet: o, fichiers: fichiers, sujet: 'Fiche chantier ' + o.chantier.ref + (o.chantier.nom ? ' — ' + o.chantier.nom : ''), corps: resume(o) };
+}
+function lienMailto(boite, envoi) {
+    var corps = envoi.corps + '\n\n' + texteFiche(envoi.objet);
+    return 'mailto:' + encodeURIComponent(boite).replace(/%40/g, '@') + '?subject=' + encodeURIComponent(envoi.sujet) + '&body=' + encodeURIComponent(corps);
+}
+function envoyer() {
+    if (!String(ficheCourante.chantier.ref || '').trim()) {
+        message('Indiquez le n° de chantier.', 3500);
+        var s = document.querySelector('[data-bloc="chantier"]'); if (s && s.classList.contains('ferme')) s.querySelector('.bloc-titre').click();
+        var c = el('c-chantier-ref'); if (c) c.focus();
+        return;
+    }
+    if (!reglagesComplets()) { message('Faites d\'abord les réglages (nom, adresses mail).', 4000); afficherReglages(); return; }
+    sauverMaintenant().then(function () {
+        var envoi = preparerEnvoi(), boite = reglages().boite;
+        var partage = !!(navigator.share && navigator.canShare && navigator.canShare({ files: envoi.fichiers }));
+        if (partage) {
+            copierTexte(boite);
+            var v = fenetre('<h2>✉️ Envoyer la fiche</h2><ol><li>Choisissez votre messagerie (Gmail ou Outlook).</li>'
+                + '<li>Dans « À », collez l\'adresse (déjà copiée) :<span class="adresse-boite">' + esc(boite) + '</span></li>'
+                + '<li>Appuyez sur Envoyer.</li></ol>'
+                + '<p class="doux" style="margin:0 0 14px;">Sans réseau, le mail reste dans la boîte d\'envoi de la messagerie et part tout seul au retour du réseau.</p>'
+                + '<div class="rangee"><button type="button" class="btn plein" id="btn-partage" style="flex:2;">Ouvrir le partage</button><button type="button" class="btn" id="btn-annuler" style="flex:1;">Annuler</button></div>');
+            el('btn-annuler').onclick = fermerFenetre;
+            el('btn-partage').onclick = function () {
+                navigator.share({ files: envoi.fichiers, title: envoi.sujet, text: envoi.corps }).then(function () {
+                    demanderSiPartie();
+                }, function (e) {
+                    if (e && e.name === 'AbortError') { fermerFenetre(); message('Envoi annulé : la fiche reste en brouillon.'); return; }
+                    proposerMailto(envoi, boite, 'Le partage n\'a pas marché (' + (e && e.message ? e.message : 'erreur') + ').');
+                });
+            };
+            return v;
+        }
+        proposerMailto(envoi, boite, 'Cette tablette ne sait pas joindre des fichiers depuis l\'appli.');
+    }).catch(erreurEnregistrement);
+}
+function proposerMailto(envoi, boite, raison) {
+    var nb = envoi.objet.pieces.length;
+    fenetre('<h2>✉️ Envoyer par la messagerie</h2><p>' + esc(raison) + ' La fiche va être écrite dans le texte du mail, prête à envoyer à :<span class="adresse-boite">' + esc(boite) + '</span></p>'
+        + (nb ? '<p class="erreur">⚠️ Les ' + nb + ' photo' + (nb > 1 ? 's' : '') + ' / document' + (nb > 1 ? 's' : '') + ' ne partent PAS de cette façon : envoyez-les ensuite dans un autre mail à la même adresse, avec le n° de chantier dans l\'objet.</p>' : '')
+        + '<p class="doux">Sans réseau, le mail part tout seul au retour du réseau.</p>'
+        + '<div class="rangee"><a class="btn plein" id="btn-mailto" style="flex:2;" href="' + esc(lienMailto(boite, envoi)) + '">Ouvrir la messagerie</a><button type="button" class="btn" id="btn-annuler" style="flex:1;">Annuler</button></div>');
+    el('btn-annuler').onclick = fermerFenetre;
+    el('btn-mailto').onclick = function () { setTimeout(demanderSiPartie, 1200); };
+}
+function demanderSiPartie() {
+    fenetre('<h2>La fiche est-elle partie ?</h2><p class="doux">Répondez « Oui » une fois le mail envoyé (ou dans la boîte d\'envoi s\'il n\'y a pas de réseau).</p>'
+        + '<div class="rangee"><button type="button" class="btn plein" id="btn-oui" style="flex:1;">Oui</button><button type="button" class="btn" id="btn-non" style="flex:1;">Non</button></div>');
+    el('btn-oui').onclick = function () {
+        ficheCourante.etat = 'envoyee'; ficheCourante.envoyeeLe = new Date().toISOString();
+        enregistrerFiche(ficheCourante).then(function () { fermerFenetre(); message('✅ Fiche marquée envoyée'); afficherAccueil(); }).catch(erreurEnregistrement);
+    };
+    el('btn-non').onclick = function () { fermerFenetre(); message('La fiche reste en brouillon.'); };
+}
+
+// ---------- démarrage ----------
+appliquerTheme();
+el('btn-theme').onclick = basculerTheme;
+el('btn-reglages').onclick = afficherReglages;
+el('btn-retour').onclick = function () {
+    fermerFenetre();
+    if (vue === 'reglages' && ficheCourante) { afficherFiche(); return; }
+    var p = ficheCourante ? sauverMaintenant() : Promise.resolve();
+    p.then(afficherAccueil, afficherAccueil);
+};
+window.addEventListener('pagehide', function () { if (ficheCourante && minuteurSauvegarde) sauverMaintenant(); });
+document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden' && ficheCourante && minuteurSauvegarde) sauverMaintenant(); });
+lireLienConfig();
+if (!window.indexedDB) el('contenu').innerHTML = '<div class="carte erreur">Cette tablette ne peut pas garder les fiches (stockage indisponible). Ouvrez l\'appli dans Chrome.</div>';
+else if (reglagesComplets()) afficherAccueil(); else afficherReglages();
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { /* l'appli marche quand même avec du réseau */ }); });
+}
+</script>
+</body>
+</html>
